@@ -1,4 +1,6 @@
 import json
+import re
+from urllib.parse import urlparse
 from django.core.exceptions import MultipleObjectsReturned
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
@@ -163,3 +165,11 @@ class NotifySerializer(serializers.Serializer):
         if data and is_notification:
             return json.loads(data)
         return None
+
+    def validate_SubscribeURL(self, data):
+        if data is None:
+            return None
+        url = urlparse(data)
+        if url.scheme != "https" or not re.fullmatch(r"sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?", url.hostname or ""):
+            raise ValidationError("Invalid SubscribeURL.")
+        return data

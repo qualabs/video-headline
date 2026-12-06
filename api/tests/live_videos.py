@@ -921,7 +921,7 @@ class LiveVideoTests(APITestCase):
 
     def test_notify_alerts_confirm_subscription(self):
         data = {
-            "SubscribeURL": "http://prueba.com"
+            "SubscribeURL": "https://sns.us-east-1.amazonaws.com/?Action=ConfirmSubscription"
         }
 
         url = reverse('live-videos-notify')
@@ -931,6 +931,19 @@ class LiveVideoTests(APITestCase):
 
         # Validate status code
         self.assertEqual(status.HTTP_200_OK, response.status_code)
+
+    def test_notify_alerts_rejects_non_sns_subscribe_url(self):
+        data = {
+            "SubscribeURL": "http://169.254.169.254/latest/meta-data/"
+        }
+
+        url = reverse('live-videos-notify')
+        with mock.patch('requests.get', side_effect=None) as get:
+            headers = {'HTTP_X_AMZ_SNS_MESSAGE_TYPE': 'SubscriptionConfirmation'}
+            response = self.client.post(url, data=data, format='json', **headers)
+
+        self.assertEqual(status.HTTP_400_BAD_REQUEST, response.status_code)
+        get.assert_not_called()
 
     def test_notify_alerts_if_no_live(self):
         msg = {
